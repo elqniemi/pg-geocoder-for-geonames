@@ -1,0 +1,67 @@
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+docs/*.md
+
+# GeoNames downloads and extracted source data
+data/raw/**
+!data/raw/
+!data/raw/.gitkeep
+
+# Local/ad hoc input datasets
+data/input/**
+!data/input/
+!data/input/.gitkeep
+
+# Generated geocoding exports
+data/output/**
+!data/output/
+!data/output/.gitkeep
+
+# Keep the checked-in benchmark/source dataset at the data root.
+!data/01_loc_cae_win_2023_2019_pregeocoding.csv
+
+# PostgreSQL, Docker, and local database artifacts
+*.dump
+*.sql.gz
+*.backup
+*.pgpass
+postgres-data/
+pgdata/
+.pgdata/
+docker-compose.override.yml
+
+# Logs, temporary files, and run artifacts
+*.log
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*~
+tmp/
+temp/
+logs/
+
+# OS and editor metadata
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/
+*.code-workspace
+
+# Tool caches
+.cache/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Codex/agent local state
+.codex
+.agents/
