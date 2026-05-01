@@ -1,6 +1,9 @@
-# GeoNames PostgreSQL Geocoder
+# GeoNames PostgreSQL Geocoder and FastAPI Service
 
-This is a local, deterministic city-name reconciliation setup for batches such as 170k `(id, city_name, country_code)` rows. It avoids public geocoding APIs and public Nominatim because this workload is bulk gazetteer reconciliation, not interactive address geocoding.
+This is a local, deterministic GeoNames-backed geocoder for API usage and batch
+reconciliation. It avoids public geocoding APIs and public Nominatim for
+gazetteer workloads that need repeatable results, bulk throughput, and
+explainable candidate scoring.
 
 The default matcher is:
 
@@ -45,6 +48,78 @@ make load-geonames
 ```bash
 make force-load-geonames
 ```
+
+Start the API:
+
+```bash
+make api
+```
+
+Swagger UI is available at:
+
+```text
+http://localhost:8000/docs
+```
+
+For local development without Dockerizing the API:
+
+```bash
+make api-dev
+```
+
+## API
+
+The API uses the same PostgreSQL normalization, indexes, and scoring as the
+batch matcher. It is a populated-place geocoder, not a street-address parcel
+geocoder; address-like strings are cleaned and split into place-name variants.
+
+Endpoints:
+
+- `GET /health`: database and index health.
+- `GET /v1/geocode`: single forward lookup from query parameters.
+- `POST /v1/geocode`: single forward lookup with full scoring options.
+- `POST /v1/geocode/batch`: batch forward lookup.
+- `GET /v1/reverse`: nearest populated places for a point.
+- `POST /v1/reverse`: reverse lookup with full options.
+- `POST /v1/reverse/batch`: batch reverse lookup.
+
+Single forward lookup:
+
+```bash
+curl 'http://localhost:8000/v1/geocode?query=Amsterdam&country_code=NL'
+```
+
+Batch forward lookup:
+
+```bash
+curl -X POST 'http://localhost:8000/v1/geocode/batch' \
+  -H 'content-type: application/json' \
+  -d '{
+    "items": [
+      {"id": 1, "query": "Amsterdam", "country_code": "NL"},
+      {"id": 2, "query": "Munich", "country_code": "DE"}
+    ],
+    "options": {"max_candidates": 10, "min_similarity": 0.5}
+  }'
+```
+
+Reverse lookup:
+
+```bash
+curl 'http://localhost:8000/v1/reverse?lat=52.3676&lon=4.9041&country_code=NL&radius_km=25'
+```
+
+Useful API options:
+
+- `max_candidates`: number of candidates returned, capped at 100.
+- `min_similarity`: trigram threshold for fuzzy forward matches.
+- `allow_global_fuzzy`: enables fuzzy matching without a country code. Keep this
+  off for high-throughput paths unless you really need global fuzzy search.
+- `auto_accept_score`, `auto_accept_margin`, `review_score`: decision thresholds.
+- `radius_km`: reverse-geocode search radius.
+- `feature_codes`: optional reverse filter such as `["PPL", "PPLC"]`.
+
+## Batch Reconciliation
 
 Prepare an input CSV with exactly these headers:
 
@@ -229,6 +304,22 @@ Resume mode keeps existing result rows, skips countries that are already complet
 
 `make match` geocodes each distinct normalized `(country_code, city_name)` key once, then writes the same resolved result back to duplicate input rows. This avoids repeating fuzzy lookup work for duplicate place names.
 
+## Generic Structure
+
+Core paths:
+
+- `sql/00_extensions.sql` through `sql/04_api_functions.sql`: reusable database
+  bootstrap owned by `make init` and `scripts/init_db.sh`.
+- `sql/10_build_city_name_index.sql`: derived GeoNames search index build after
+  raw GeoNames data is loaded.
+- `scripts/load_input_csv.sh`: generic `id,city_name,country_code` staging.
+- `scripts/load_loc_cae_input.sh`: compatibility loader for the included LOC CAE
+  input format.
+- `geocoder_api/`: FastAPI service.
+
+The dataset-specific LOC CAE route remains available, but the generic CSV and
+API paths are first-class.
+
 ## Useful SQL
 
 Inspect likely review rows:
@@ -295,3 +386,24 @@ Recommended order:
 - POIs should be modeled separately. They need different feature classes, context, and scoring.
 - For huge inputs, keep country codes populated. They are the most important blocking key.
 - For very short names such as `Xi`, `As`, or `La`, expect review. Short fuzzy matches are deliberately penalized.
+
+## Performance Notes
+
+- Forward API batch mode sends the whole request as JSONB to PostgreSQL and runs
+  lookup logic with a lateral SQL call per item, avoiding per-item connection
+  overhead.
+- Reverse API batch mode also executes as one database query.
+- Exact global forward matches are supported, but fuzzy global matching is
+  opt-in via `allow_global_fuzzy` because country-blocked trigram lookup is much
+  faster and more precise.
+- `city_name_index` has both country-blocked and global normalized-name indexes.
+- `geoname_raw` has populated-place latitude/longitude indexes for reverse
+  geocoding bounding-box prefilters before haversine distance sorting.
+
+## License and Attribution
+
+Repository code, SQL, and scripts are licensed under MIT; see `LICENSE`.
+
+GeoNames data is licensed by GeoNames under Creative Commons Attribution 4.0.
+When you download and use GeoNames data through this project, retain attribution
+to GeoNames. See `NOTICE` for the attribution text and license link.

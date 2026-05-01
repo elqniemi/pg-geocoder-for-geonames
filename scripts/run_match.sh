@@ -27,8 +27,7 @@ case "$MATCH_MODE" in
 esac
 
 log_section "Run Matching"
-run_timed "Start PostgreSQL container" docker compose up -d db
-run_timed "Ensure matching functions" psql_exec -f /sql/02_functions.sql
+"$(dirname "$0")/init_db.sh"
 
 log_section "Input Match Plan"
 print_sql_metrics "$(cat sql/49_input_match_stats.sql)"

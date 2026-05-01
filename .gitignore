@@ -65,3 +65,7 @@ __pycache__/
 # Codex/agent local state
 .codex
 .agents/
+
+#
+scripts/make_geocode_maps.py
+data/output/maps/*

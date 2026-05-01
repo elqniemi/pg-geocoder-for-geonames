@@ -26,11 +26,7 @@ log_section "Load Generic Input"
 log_metric "source file" "$CSV_PATH"
 log_metric "file size" "$(du -h "$CSV_PATH" | awk '{print $1}')"
 
-run_timed "Start PostgreSQL container" docker compose up -d db
-run_timed "Ensure extensions" psql_exec -f /sql/00_extensions.sql
-run_timed "Ensure schema" psql_exec -f /sql/01_schema.sql
-run_timed "Ensure functions" psql_exec -f /sql/02_functions.sql
-run_timed "Ensure indexes" psql_exec -f /sql/03_indexes.sql
+"$(dirname "$0")/init_db.sh"
 
 run_timed "Clear previous input and review state" \
   psql_exec -c "TRUNCATE geocode_review_overrides, input_places, geocode_results;"

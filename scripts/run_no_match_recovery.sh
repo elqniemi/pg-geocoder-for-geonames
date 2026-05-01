@@ -19,8 +19,7 @@ RECOVERY_MIN_SIMILARITY="${RECOVERY_MIN_SIMILARITY:-0.58}"
 RECOVERY_MAX_CANDIDATES="${RECOVERY_MAX_CANDIDATES:-15}"
 
 log_section "Run No-Match Recovery"
-run_timed "Start PostgreSQL container" docker compose up -d db
-run_timed "Ensure core matching functions" psql_exec -f /sql/02_functions.sql
+"$(dirname "$0")/init_db.sh"
 run_timed "Ensure no-match recovery schema" psql_exec -f /sql/60_no_match_recovery.sql
 
 log_section "No-Match Recovery Plan"

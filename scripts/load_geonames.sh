@@ -30,10 +30,7 @@ log_section "Load GeoNames"
 log_metric "allCountries.zip" "$(du -h data/raw/allCountries.zip | awk '{print $1}')"
 log_metric "alternateNamesV2.zip" "$(du -h data/raw/alternateNamesV2.zip | awk '{print $1}')"
 
-run_timed "Start PostgreSQL container" docker compose up -d db
-run_timed "Enable extensions" psql_exec -f /sql/00_extensions.sql
-run_timed "Ensure schema" psql_exec -f /sql/01_schema.sql
-run_timed "Ensure functions" psql_exec -f /sql/02_functions.sql
+"$(dirname "$0")/init_db.sh"
 
 geoname_rows="$(psql_quiet -c "SELECT to_regclass('public.geoname_raw') IS NOT NULL;" | tr -d '[:space:]')"
 if [ "$geoname_rows" = "t" ]; then
@@ -94,7 +91,7 @@ else
   log_ok "Loaded alternateNamesV2.zip" "$start"
 fi
 
-run_timed "Create indexes" psql_exec -f /sql/03_indexes.sql
+run_timed "Refresh indexes" psql_exec -f /sql/03_indexes.sql
 run_timed "Build flattened city_name_index" psql_exec -f /sql/10_build_city_name_index.sql
 
 log_section "GeoNames Stats"

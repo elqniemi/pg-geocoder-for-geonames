@@ -1,0 +1,30 @@
+GeoNames Attribution
+====================
+
+This project downloads and indexes GeoNames gazetteer data when you run the
+provided download/load scripts.
+
+GeoNames data is licensed by GeoNames under the Creative Commons Attribution
+4.0 International License:
+
+https://creativecommons.org/licenses/by/4.0/
+
+GeoNames states that its geographical database is available under a Creative
+Commons Attribution license, and the official dump readme states that the dump
+data is licensed under Creative Commons Attribution 4.0.
+
+Attribution:
+
+GeoNames geographical database, provided by GeoNames (https://www.geonames.org/).
+
+Data changes:
+
+This project normalizes, indexes, filters populated places, deduplicates name
+variants, and scores matches against GeoNames records. These transformations are
+for search and reconciliation and do not imply endorsement by GeoNames.
+
+Project Code License
+====================
+
+Unless a file says otherwise, this repository's code, SQL, and scripts are
+licensed under the MIT License in LICENSE.
