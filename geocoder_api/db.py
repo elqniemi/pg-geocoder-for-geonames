@@ -249,23 +249,32 @@ async def geocode_exact_one(
                 CASE
                     WHEN b.geonameid IS NULL THEN 'no_match'
                     WHEN b.final_score >= $4::numeric
-                         AND coalesce(b.final_score - b.next_score, 1.00) >= $5::numeric
+                         AND coalesce(
+                             b.final_score - CASE WHEN r.max_candidates > 1 THEN b.next_score END,
+                             1.00
+                         ) >= $5::numeric
                     THEN 'auto_accept'
                     WHEN b.final_score >= $6::numeric THEN 'review'
                     ELSE 'reject'
                 END AS best_match_type,
                 b.final_score AS best_score,
-                b.next_score AS second_best_score,
+                CASE WHEN r.max_candidates > 1 THEN b.next_score END AS second_best_score,
                 CASE
                     WHEN b.final_score IS NULL THEN NULL
-                    ELSE coalesce(b.final_score - b.next_score, 1.00)
+                    ELSE coalesce(
+                        b.final_score - CASE WHEN r.max_candidates > 1 THEN b.next_score END,
+                        1.00
+                    )
                 END AS score_margin,
                 coalesce(cj.candidate_count, 0) AS candidate_count,
                 coalesce(cj.candidates_json, '[]'::jsonb) AS candidates_json,
                 CASE
                     WHEN b.geonameid IS NULL THEN true
                     WHEN b.final_score >= $4::numeric
-                         AND coalesce(b.final_score - b.next_score, 1.00) >= $5::numeric
+                         AND coalesce(
+                             b.final_score - CASE WHEN r.max_candidates > 1 THEN b.next_score END,
+                             1.00
+                         ) >= $5::numeric
                     THEN false
                     ELSE true
                 END AS needs_review

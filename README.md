@@ -76,6 +76,9 @@ geocoder; address-like strings are cleaned and split into place-name variants.
 Endpoints:
 
 - `GET /health`: database and index health.
+- `GET /v1/normalize`: normalize one place name and return generated variants.
+- `POST /v1/normalize`: normalize one place name from JSON.
+- `POST /v1/normalize/batch`: normalize place names in batch.
 - `GET /v1/geocode`: single forward lookup from query parameters.
 - `POST /v1/geocode`: single forward lookup with full scoring options.
 - `POST /v1/geocode/batch`: batch forward lookup.
@@ -101,6 +104,12 @@ curl -X POST 'http://localhost:8000/v1/geocode/batch' \
     ],
     "options": {"max_candidates": 10, "min_similarity": 0.5}
   }'
+```
+
+Normalize a place name with the same logic used by geocoding:
+
+```bash
+curl 'http://localhost:8000/v1/normalize?query=Alton,%20Hampshire'
 ```
 
 Reverse lookup:
